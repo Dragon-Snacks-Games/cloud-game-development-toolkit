@@ -38,6 +38,12 @@ variable "debug" {
 # TeamCity SERVICE CONFIGURATION (ECS)
 ########################################
 
+variable "enable_server_ecs_exec" {
+  type        = bool
+  description = "Enable ECS Exec for the TeamCity server service only."
+  default     = false
+}
+
 variable "cluster_name" {
   type        = string
   description = "The name of the ECS cluster to deploy TeamCity to."

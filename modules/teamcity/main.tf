@@ -115,7 +115,7 @@ resource "aws_ecs_service" "teamcity" {
   launch_type            = "FARGATE"
   desired_count          = var.desired_container_count
   force_new_deployment   = var.debug
-  enable_execute_command = var.debug
+  enable_execute_command = var.debug || var.enable_server_ecs_exec
   health_check_grace_period_seconds = var.health_check_grace_period
 
   //The databases were breaking because the tasks would cycle out,
