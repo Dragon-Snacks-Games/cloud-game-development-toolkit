@@ -232,6 +232,12 @@ variable "aurora_skip_final_snapshot" {
   default     = true
 }
 
+variable "aurora_engine_version" {
+  type        = string
+  description = "Aurora PostgreSQL engine version for the TeamCity-managed cluster."
+  default     = "16.13"
+}
+
 variable "aurora_instance_count" {
   type        = number
   description = "Number of instances to provision for the Aurora cluster"
