@@ -662,11 +662,12 @@ resource "aws_lb_target_group" "teamcity_target_group" {
 # TeamCity target group for Internal ALB
 resource "aws_lb_target_group" "teamcity_internal_target_group" {
   #checkov:skip=CKV_AWS_378: Using ALB for TLS termination
-  name        = "${local.name_prefix}-internal-tg"
-  port        = var.container_port
-  protocol    = "HTTP"
-  vpc_id      = var.vpc_id
-  target_type = "ip"
+  name                 = "${local.name_prefix}-internal-tg"
+  port                 = var.container_port
+  protocol             = "HTTP"
+  vpc_id               = var.vpc_id
+  target_type          = "ip"
+  deregistration_delay = 60
 
   health_check {
     path                = "/healthCheck/healthy"
