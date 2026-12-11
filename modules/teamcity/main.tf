@@ -80,7 +80,7 @@ resource "aws_ecs_task_definition" "teamcity_task_definition" {
         logDriver = "awslogs"
         options = {
           awslogs-group         = aws_cloudwatch_log_group.teamcity_log_group.name
-          awslogs-region        = data.aws_region.current.name
+          awslogs-region        = data.aws_region.current.region
           awslogs-stream-prefix = "[APP]"
         }
       }
@@ -165,7 +165,7 @@ resource "aws_ecs_service" "teamcity" {
         log_driver = "awslogs"
         options = {
           awslogs-group         = aws_cloudwatch_log_group.teamcity_log_group.name
-          awslogs-region        = data.aws_region.current.name
+          awslogs-region        = data.aws_region.current.region
           awslogs-stream-prefix = "[CONNECT]"
         }
       }
@@ -568,7 +568,7 @@ data "aws_iam_policy_document" "teamcity_task_execution_ssm_policy" {
       "ssm:GetParameters"
     ]
     resources = [
-      "arn:aws:ssm:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:parameter/${local.steam_ssfn_secret_name}"
+      "arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter/${local.steam_ssfn_secret_name}"
     ]
   }
 }
