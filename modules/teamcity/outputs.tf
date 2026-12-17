@@ -31,3 +31,7 @@ output "aws_connection_role_arn" {
   description = "The ARN of the IAM role for the TeamCity AWS connection."
   value       = var.create_aws_connection_role ? aws_iam_role.teamcity_aws_connection_role[0].arn : null
 }
+output "agent_task_role_arns" {
+  description = "Task role ARN used by each build_farm_config agent definition."
+  value       = { for k, v in aws_ecs_task_definition.teamcity_agent : k => v.task_role_arn }
+}

@@ -1,3 +1,16 @@
+locals {
+  # An empty build_farm_config keeps the legacy behaviour of granting the shared execution role access.
+  agents_need_plastic = length(var.build_farm_config) == 0 || anytrue([for v in values(var.build_farm_config) : v.plastic_auth])
+  agents_need_steam   = length(var.build_farm_config) == 0 || anytrue([for v in values(var.build_farm_config) : v.steam_auth])
+
+  agent_dedicated_roles = { for k, v in var.build_farm_config : k => v if v.create_task_role }
+  agent_dedicated_role_policy_attachments = merge([
+    for k, v in local.agent_dedicated_roles : {
+      for name, arn in v.task_role_policy_arns : "${k}/${name}" => { agent = k, policy_arn = arn }
+    }
+  ]...)
+}
+
 #################################
 ###### ECS TASK AND SERVICE #####
 #################################
@@ -14,7 +27,11 @@ resource "aws_ecs_task_definition" "teamcity_agent" {
   cpu                      = each.value.cpu
   memory                   = each.value.memory
   execution_role_arn       = aws_iam_role.teamcity_agent_task_execution_role.arn
-  task_role_arn            = aws_iam_role.teamcity_agent_default_role.arn
+  task_role_arn = (
+    each.value.task_role_arn != null ? each.value.task_role_arn :
+    each.value.create_task_role ? aws_iam_role.teamcity_agent_dedicated_role[each.key].arn :
+    aws_iam_role.teamcity_agent_default_role.arn
+  )
   container_definitions = jsonencode([
     merge({
       name      = "teamcity-agent"
@@ -31,8 +48,11 @@ resource "aws_ecs_task_definition" "teamcity_agent" {
           name  = "AGENT_NAME"
           value = "${each.key}-agent"
         }
-      ], local.plastic_env)
-      secrets = concat(local.plastic_secrets, local.steam_secrets)
+      ], each.value.plastic_auth ? local.plastic_env : [])
+      secrets = concat(
+        each.value.plastic_auth ? local.plastic_secrets : [],
+        each.value.steam_auth ? local.steam_secrets : []
+      )
     }, var.enable_agent_cloudwatch_logs ? {
       logConfiguration = {
         logDriver = "awslogs"
@@ -188,9 +208,27 @@ resource "aws_iam_role_policy_attachment" "teamcity_agent_default_role_policy_at
   policy_arn = aws_iam_policy.teamcity_agent_default_policy.arn
 }
 
+resource "aws_iam_role" "teamcity_agent_dedicated_role" {
+  for_each           = local.agent_dedicated_roles
+  name               = "teamcity-agent-${each.key}-task-role"
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust_relationship.json
+}
+
+resource "aws_iam_role_policy_attachment" "teamcity_agent_dedicated_role_default_policy" {
+  for_each   = local.agent_dedicated_roles
+  role       = aws_iam_role.teamcity_agent_dedicated_role[each.key].name
+  policy_arn = aws_iam_policy.teamcity_agent_default_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "teamcity_agent_dedicated_role_extra_policies" {
+  for_each   = local.agent_dedicated_role_policy_attachments
+  role       = aws_iam_role.teamcity_agent_dedicated_role[each.value.agent].name
+  policy_arn = each.value.policy_arn
+}
+
 # Plastic secrets access for agents (optional)
 data "aws_iam_policy_document" "teamcity_agent_execution_plastic_policy" {
-  count = var.plastic_user_secret_id != null ? 1 : 0
+  count = var.plastic_user_secret_id != null && local.agents_need_plastic ? 1 : 0
   statement {
     sid    = "SecretsManagerPlastic"
     effect = "Allow"
@@ -205,14 +243,14 @@ data "aws_iam_policy_document" "teamcity_agent_execution_plastic_policy" {
 }
 
 resource "aws_iam_policy" "teamcity_agent_execution_plastic_policy" {
-  count  = var.plastic_user_secret_id != null ? 1 : 0
+  count  = var.plastic_user_secret_id != null && local.agents_need_plastic ? 1 : 0
   name   = "teamcity-agent-execution-plastic-policy"
   policy = data.aws_iam_policy_document.teamcity_agent_execution_plastic_policy[0].json
 }
 
 # Steam SSFN secret access for agents (optional)
 data "aws_iam_policy_document" "teamcity_agent_execution_steam_policy" {
-  count = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count = local.steam_ssfn_secret_arn != null && local.agents_need_steam ? 1 : 0
   statement {
     sid    = "SecretsManagerSteam"
     effect = "Allow"
@@ -227,7 +265,7 @@ data "aws_iam_policy_document" "teamcity_agent_execution_steam_policy" {
 }
 
 resource "aws_iam_policy" "teamcity_agent_execution_steam_policy" {
-  count  = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count  = local.steam_ssfn_secret_arn != null && local.agents_need_steam ? 1 : 0
   name   = "teamcity-agent-execution-steam-policy"
   policy = data.aws_iam_policy_document.teamcity_agent_execution_steam_policy[0].json
 }
@@ -246,13 +284,13 @@ resource "aws_iam_role_policy_attachment" "teamcity_agent_task_execution_default
 }
 
 resource "aws_iam_role_policy_attachment" "teamcity_agent_task_execution_plastic_secrets_policy" {
-  count      = var.plastic_user_secret_id != null ? 1 : 0
+  count      = var.plastic_user_secret_id != null && local.agents_need_plastic ? 1 : 0
   role       = aws_iam_role.teamcity_agent_task_execution_role.name
   policy_arn = aws_iam_policy.teamcity_agent_execution_plastic_policy[0].arn
 }
 
 resource "aws_iam_role_policy_attachment" "teamcity_agent_task_execution_steam_secrets_policy" {
-  count      = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count      = local.steam_ssfn_secret_arn != null && local.agents_need_steam ? 1 : 0
   role       = aws_iam_role.teamcity_agent_task_execution_role.name
   policy_arn = aws_iam_policy.teamcity_agent_execution_steam_policy[0].arn
 }
