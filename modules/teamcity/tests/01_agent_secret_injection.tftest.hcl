@@ -95,6 +95,13 @@ run "defaults_keep_existing_injection" {
 run "opt_out_isolates_secrets" {
   command = apply
 
+  override_resource {
+    target = aws_iam_role.teamcity_agent_dedicated_role
+    values = {
+      arn = "arn:aws:iam::123456789012:role/teamcity-agent-steam-deploy-task-role"
+    }
+  }
+
   variables {
     server_steam_auth = false
     build_farm_config = {
@@ -146,6 +153,11 @@ run "opt_out_isolates_secrets" {
   assert {
     condition     = aws_iam_role.teamcity_agent_dedicated_role["steam-deploy"].name == "teamcity-agent-steam-deploy-role"
     error_message = "create_task_role must create a dedicated role for the agent."
+  }
+
+  assert {
+    condition     = contains(data.aws_iam_policy_document.teamcity_ecs_plugin_policy.statement[1].resources, "arn:aws:iam::123456789012:role/teamcity-agent-steam-deploy-task-role")
+    error_message = "The ECS plugin must be allowed to pass the dedicated agent task role."
   }
 
   assert {

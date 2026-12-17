@@ -421,10 +421,14 @@ data "aws_iam_policy_document" "teamcity_ecs_plugin_policy" {
     actions = [
       "iam:PassRole"
     ]
-    resources = [
-      aws_iam_role.teamcity_agent_default_role.arn,
-      aws_iam_role.teamcity_agent_task_execution_role.arn
-    ]
+    resources = concat(
+      [
+        aws_iam_role.teamcity_agent_default_role.arn,
+        aws_iam_role.teamcity_agent_task_execution_role.arn
+      ],
+      [for r in values(aws_iam_role.teamcity_agent_dedicated_role) : r.arn],
+      [for v in values(var.build_farm_config) : v.task_role_arn if v.task_role_arn != null]
+    )
   }
 }
 
