@@ -264,12 +264,12 @@ variable "build_farm_config" {
     plastic_auth          = optional(bool, true)
     create_task_role      = optional(bool, false)
     task_role_arn         = optional(string)
-    task_role_policy_arns = optional(list(string), [])
+    task_role_policy_arns = optional(map(string), {})
   }))
   description = <<EOT
 Map of TeamCity agent definitions, keyed by ECS task family name.
 `steam_auth` injects `STEAM_SSFN_CONTENT` and `plastic_auth` injects `PLASTIC_USER`/`PLASTIC_PASS` into the agent container. Both default to `true` for backward compatibility; set them to `false` on agents that do not need those credentials, and keep Steam publishing on a dedicated agent definition.
-`create_task_role` gives the agent its own task role (named `teamcity-agent-<key>-task-role`) with the default agent policy plus `task_role_policy_arns`. `task_role_arn` uses an existing role instead. Otherwise the shared `teamcity-agent-default-role` is used.
+`create_task_role` gives the agent its own task role (named `teamcity-agent-<key>-task-role`) with the default agent policy plus `task_role_policy_arns` (a map of stable attachment names to policy ARNs). `task_role_arn` uses an existing role instead. Otherwise the shared `teamcity-agent-default-role` is used.
 EOT
   default     = {}
 
@@ -281,6 +281,11 @@ EOT
   validation {
     condition     = alltrue([for v in values(var.build_farm_config) : v.create_task_role || length(v.task_role_policy_arns) == 0])
     error_message = "task_role_policy_arns requires create_task_role = true."
+  }
+
+  validation {
+    condition     = alltrue([for v in values(var.build_farm_config) : length(distinct(values(v.task_role_policy_arns))) == length(v.task_role_policy_arns)])
+    error_message = "task_role_policy_arns must not attach the same policy ARN twice."
   }
 
   validation {

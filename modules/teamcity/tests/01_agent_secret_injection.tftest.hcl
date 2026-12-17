@@ -113,7 +113,7 @@ run "opt_out_isolates_secrets" {
         image                 = "agent", cpu = 512, memory = 1024, desired_count = 0
         steam_auth            = true, plastic_auth = false
         create_task_role      = true
-        task_role_policy_arns = ["arn:aws:iam::123456789012:policy/steam-deploy-extra"]
+        task_role_policy_arns = { extra = "arn:aws:iam::123456789012:policy/steam-deploy-extra" }
       }
     }
   }
@@ -166,7 +166,7 @@ run "opt_out_isolates_secrets" {
   }
 
   assert {
-    condition     = aws_iam_role_policy_attachment.teamcity_agent_dedicated_role_extra_policies["steam-deploy-0"].policy_arn == "arn:aws:iam::123456789012:policy/steam-deploy-extra"
+    condition     = aws_iam_role_policy_attachment.teamcity_agent_dedicated_role_extra_policies["steam-deploy/extra"].policy_arn == "arn:aws:iam::123456789012:policy/steam-deploy-extra"
     error_message = "task_role_policy_arns must attach to the dedicated role."
   }
 }
@@ -179,6 +179,25 @@ run "rejects_conflicting_role_settings" {
       "bad" = {
         image            = "agent", cpu = 512, memory = 1024, desired_count = 0
         create_task_role = true, task_role_arn = "arn:aws:iam::123456789012:role/existing"
+      }
+    }
+  }
+
+  expect_failures = [var.build_farm_config]
+}
+
+run "rejects_duplicate_policy_arns" {
+  command = plan
+
+  variables {
+    build_farm_config = {
+      "dup" = {
+        image            = "agent", cpu = 512, memory = 1024, desired_count = 0
+        create_task_role = true
+        task_role_policy_arns = {
+          a = "arn:aws:iam::123456789012:policy/same"
+          b = "arn:aws:iam::123456789012:policy/same"
+        }
       }
     }
   }

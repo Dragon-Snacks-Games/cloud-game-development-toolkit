@@ -6,7 +6,7 @@ locals {
   agent_dedicated_roles = { for k, v in var.build_farm_config : k => v if v.create_task_role }
   agent_dedicated_role_policy_attachments = merge([
     for k, v in local.agent_dedicated_roles : {
-      for i, arn in v.task_role_policy_arns : "${k}-${i}" => { agent = k, policy_arn = arn }
+      for name, arn in v.task_role_policy_arns : "${k}/${name}" => { agent = k, policy_arn = arn }
     }
   ]...)
 }
