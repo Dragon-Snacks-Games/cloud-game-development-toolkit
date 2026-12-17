@@ -256,12 +256,43 @@ variable "aurora_instance_count" {
 
 variable "build_farm_config" {
   type = map(object({
-    image         = string
-    desired_count = number
-    cpu           = number
-    memory        = number
+    image                 = string
+    desired_count         = number
+    cpu                   = number
+    memory                = number
+    steam_auth            = optional(bool, true)
+    plastic_auth          = optional(bool, true)
+    create_task_role      = optional(bool, false)
+    task_role_arn         = optional(string)
+    task_role_policy_arns = optional(list(string), [])
   }))
-  default = {}
+  description = <<EOT
+Map of TeamCity agent definitions, keyed by ECS task family name.
+`steam_auth` injects `STEAM_SSFN_CONTENT` and `plastic_auth` injects `PLASTIC_USER`/`PLASTIC_PASS` into the agent container. Both default to `true` for backward compatibility; set them to `false` on agents that do not need those credentials, and keep Steam publishing on a dedicated agent definition.
+`create_task_role` gives the agent its own task role (named `teamcity-agent-<key>-role`) with the default agent policy plus `task_role_policy_arns`. `task_role_arn` uses an existing role instead. Otherwise the shared `teamcity-agent-default-role` is used.
+EOT
+  default     = {}
+
+  validation {
+    condition     = alltrue([for v in values(var.build_farm_config) : !(v.create_task_role && v.task_role_arn != null)])
+    error_message = "Set either create_task_role or task_role_arn on a build_farm_config entry, not both."
+  }
+
+  validation {
+    condition     = alltrue([for v in values(var.build_farm_config) : v.create_task_role || length(v.task_role_policy_arns) == 0])
+    error_message = "task_role_policy_arns requires create_task_role = true."
+  }
+
+  validation {
+    condition     = alltrue([for k, v in var.build_farm_config : !v.create_task_role || length("teamcity-agent-${k}-role") <= 64])
+    error_message = "build_farm_config keys with create_task_role = true must be 44 characters or fewer (IAM role name limit)."
+  }
+}
+
+variable "server_steam_auth" {
+  type        = bool
+  description = "Inject STEAM_SSFN_CONTENT into the TeamCity server container. Set to false when the server does not run steamcmd."
+  default     = true
 }
 
 variable "agent_log_group_retention_in_days" {

@@ -105,7 +105,7 @@ No modules.
 | <a name="input_aurora_engine_version"></a> [aurora\_engine\_version](#input\_aurora\_engine\_version) | Aurora PostgreSQL engine version for the TeamCity-managed cluster. | `string` | `"16.13"` | no |
 | <a name="input_aurora_instance_count"></a> [aurora\_instance\_count](#input\_aurora\_instance\_count) | Number of instances to provision for the Aurora cluster | `number` | `2` | no |
 | <a name="input_aurora_skip_final_snapshot"></a> [aurora\_skip\_final\_snapshot](#input\_aurora\_skip\_final\_snapshot) | Flag for whether a final snapshot should be created when the cluster is destroyed. | `bool` | `true` | no |
-| <a name="input_build_farm_config"></a> [build\_farm\_config](#input\_build\_farm\_config) | n/a | <pre>map(object({<br>    image         = string<br>    desired_count = number<br>    cpu           = number<br>    memory        = number<br>  }))</pre> | `{}` | no |
+| <a name="input_build_farm_config"></a> [build\_farm\_config](#input\_build\_farm\_config) | Map of TeamCity agent definitions, keyed by ECS task family name. `steam_auth` injects `STEAM_SSFN_CONTENT` and `plastic_auth` injects `PLASTIC_USER`/`PLASTIC_PASS` into the agent container; both default to `true` for backward compatibility. `create_task_role` gives the agent its own task role (`teamcity-agent-<key>-role`) with the default agent policy plus `task_role_policy_arns`; `task_role_arn` uses an existing role instead. | <pre>map(object({<br>    image                 = string<br>    desired_count         = number<br>    cpu                   = number<br>    memory                = number<br>    steam_auth            = optional(bool, true)<br>    plastic_auth          = optional(bool, true)<br>    create_task_role      = optional(bool, false)<br>    task_role_arn         = optional(string)<br>    task_role_policy_arns = optional(list(string), [])<br>  }))</pre> | `{}` | no |
 | <a name="input_cluster_name"></a> [cluster\_name](#input\_cluster\_name) | The name of the ECS cluster to deploy TeamCity to. | `string` | `null` | no |
 | <a name="input_container_cpu"></a> [container\_cpu](#input\_container\_cpu) | The number of CPU units to allocate to the TeamCity server container | `number` | `1024` | no |
 | <a name="input_container_memory"></a> [container\_memory](#input\_container\_memory) | The number of MB of memory to allocate to the TeamCity server container | `number` | `4096` | no |
@@ -126,6 +126,7 @@ No modules.
 | <a name="input_enable_server_cloudwatch_logs"></a> [enable_server_cloudwatch_logs](#input_enable_server_cloudwatch_logs) | Enable CloudWatch logs for the TeamCity server container and related service logging. | `bool` | `true` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | The current environment (e.g. dev, prod, etc.) | `string` | `"dev"` | no |
 | <a name="input_name"></a> [name](#input\_name) | The name applied to resources in the TeamCity module | `string` | `"teamcity"` | no |
+| <a name="input_server_steam_auth"></a> [server\_steam\_auth](#input\_server\_steam\_auth) | Inject STEAM\_SSFN\_CONTENT into the TeamCity server container. Set to false when the server does not run steamcmd. | `bool` | `true` | no |
 | <a name="input_service_subnets"></a> [service\_subnets](#input\_service\_subnets) | The subnets in which the TeamCity server service will be deployed | `list(string)` | n/a | yes |
 | <a name="input_tags"></a> [tags](#input\_tags) | Tags to apply to resources. | `map(any)` | <pre>{<br>  "iac-management": "CGD-Toolkit",<br>  "iac-module": "TeamCity",<br>  "iac-provider": "Terraform"<br>}</pre> | no |
 | <a name="input_teamcity_alb_access_logs_bucket"></a> [teamcity\_alb\_access\_logs\_bucket](#input\_teamcity\_alb\_access\_logs\_bucket) | ID of the S3 bucket for TeamCity ALB access log storage. If access logging is enabled and this is null the module creates a bucket. | `string` | `null` | no |
@@ -139,6 +140,7 @@ No modules.
 
 | Name | Description |
 |------|-------------|
+| <a name="output_agent_task_role_arns"></a> [agent\_task\_role\_arns](#output\_agent\_task\_role\_arns) | Task role ARN used by each build\_farm\_config agent definition. |
 | <a name="output_external_alb_dns_name"></a> [external\_alb\_dns\_name](#output\_external\_alb\_dns\_name) | DNS endpoint of Application Load Balancer (ALB) |
 | <a name="output_external_alb_zone_id"></a> [external\_alb\_zone\_id](#output\_external\_alb\_zone\_id) | Zone ID for internet facing load balancer |
 | <a name="output_security_group_id"></a> [security\_group\_id](#output\_security\_group\_id) | The default security group of your Teamcity service. |

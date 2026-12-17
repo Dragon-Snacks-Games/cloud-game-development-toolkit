@@ -73,7 +73,7 @@ resource "aws_ecs_task_definition" "teamcity_task_definition" {
           }
         ] : [],
         local.plastic_secrets,
-        local.steam_secrets
+        var.server_steam_auth ? local.steam_secrets : []
       )
     }, var.enable_server_cloudwatch_logs ? {
       logConfiguration = {
@@ -509,7 +509,7 @@ resource "aws_iam_policy" "teamcity_server_plastic_secrets_policy" {
 
 # Steam SSFN secret access (optional)
 data "aws_iam_policy_document" "teamcity_server_steam_secrets_policy" {
-  count = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count = local.steam_ssfn_secret_arn != null && var.server_steam_auth ? 1 : 0
   statement {
     sid     = "SecretsManagerSteam"
     effect  = "Allow"
@@ -521,7 +521,7 @@ data "aws_iam_policy_document" "teamcity_server_steam_secrets_policy" {
 }
 
 resource "aws_iam_policy" "teamcity_server_steam_secrets_policy" {
-  count       = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count       = local.steam_ssfn_secret_arn != null && var.server_steam_auth ? 1 : 0
   name        = "teamcity-server-steam-secrets-policy"
   description = "Policy granting TeamCity server access to Steam SSFN secret."
   policy      = data.aws_iam_policy_document.teamcity_server_steam_secrets_policy[0].json
@@ -539,7 +539,7 @@ resource "aws_iam_role_policy_attachment" "teamcity_task_execution_server_plasti
 }
 
 resource "aws_iam_role_policy_attachment" "teamcity_task_execution_server_steam_secrets_policy" {
-  count      = local.steam_ssfn_secret_arn != null ? 1 : 0
+  count      = local.steam_ssfn_secret_arn != null && var.server_steam_auth ? 1 : 0
   role       = aws_iam_role.teamcity_task_execution_role.name
   policy_arn = aws_iam_policy.teamcity_server_steam_secrets_policy[0].arn
 }
