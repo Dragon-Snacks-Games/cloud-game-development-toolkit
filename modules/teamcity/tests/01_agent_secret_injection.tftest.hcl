@@ -151,7 +151,7 @@ run "opt_out_isolates_secrets" {
   }
 
   assert {
-    condition     = aws_iam_role.teamcity_agent_dedicated_role["steam-deploy"].name == "teamcity-agent-steam-deploy-role"
+    condition     = aws_iam_role.teamcity_agent_dedicated_role["steam-deploy"].name == "teamcity-agent-steam-deploy-task-role"
     error_message = "create_task_role must create a dedicated role for the agent."
   }
 

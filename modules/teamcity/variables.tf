@@ -269,7 +269,7 @@ variable "build_farm_config" {
   description = <<EOT
 Map of TeamCity agent definitions, keyed by ECS task family name.
 `steam_auth` injects `STEAM_SSFN_CONTENT` and `plastic_auth` injects `PLASTIC_USER`/`PLASTIC_PASS` into the agent container. Both default to `true` for backward compatibility; set them to `false` on agents that do not need those credentials, and keep Steam publishing on a dedicated agent definition.
-`create_task_role` gives the agent its own task role (named `teamcity-agent-<key>-role`) with the default agent policy plus `task_role_policy_arns`. `task_role_arn` uses an existing role instead. Otherwise the shared `teamcity-agent-default-role` is used.
+`create_task_role` gives the agent its own task role (named `teamcity-agent-<key>-task-role`) with the default agent policy plus `task_role_policy_arns`. `task_role_arn` uses an existing role instead. Otherwise the shared `teamcity-agent-default-role` is used.
 EOT
   default     = {}
 
@@ -284,8 +284,8 @@ EOT
   }
 
   validation {
-    condition     = alltrue([for k, v in var.build_farm_config : !v.create_task_role || length("teamcity-agent-${k}-role") <= 64])
-    error_message = "build_farm_config keys with create_task_role = true must be 44 characters or fewer (IAM role name limit)."
+    condition     = alltrue([for k, v in var.build_farm_config : !v.create_task_role || length("teamcity-agent-${k}-task-role") <= 64])
+    error_message = "build_farm_config keys with create_task_role = true must be 39 characters or fewer (IAM role name limit)."
   }
 }
 

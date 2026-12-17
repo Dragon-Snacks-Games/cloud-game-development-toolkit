@@ -210,7 +210,7 @@ resource "aws_iam_role_policy_attachment" "teamcity_agent_default_role_policy_at
 
 resource "aws_iam_role" "teamcity_agent_dedicated_role" {
   for_each           = local.agent_dedicated_roles
-  name               = "teamcity-agent-${each.key}-role"
+  name               = "teamcity-agent-${each.key}-task-role"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks_trust_relationship.json
 }
 
