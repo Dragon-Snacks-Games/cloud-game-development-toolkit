@@ -9,7 +9,7 @@ mock_provider "aws" {
       region = "us-east-2"
     }
   }
-  mock_data "aws_secretsmanager_secret_version" {
+  mock_data "aws_secretsmanager_secret" {
     defaults = {
       arn = "arn:aws:secretsmanager:us-east-2:123456789012:secret:plastic-user-AbCdEf"
     }
@@ -89,6 +89,30 @@ run "defaults_keep_existing_injection" {
   assert {
     condition     = length(aws_iam_role.teamcity_agent_dedicated_role) == 0
     error_message = "No dedicated agent roles should be created by default."
+  }
+}
+
+run "secrets_referenced_by_arn_only" {
+  command = apply
+
+  variables {
+    build_farm_config = {
+      "legacy" = { image = "agent", cpu = 512, memory = 1024, desired_count = 0 }
+    }
+  }
+
+  # The mock only covers aws_secretsmanager_secret, so these ARNs only match if
+  # the module looks up secret metadata rather than reading secret values into state.
+  assert {
+    condition = {
+      for s in jsondecode(aws_ecs_task_definition.teamcity_task_definition.container_definitions)[0].secrets : s.name => s.valueFrom
+      if s.name != "TEAMCITY_DB_PASSWORD"
+      } == {
+      PLASTIC_USER       = "arn:aws:secretsmanager:us-east-2:123456789012:secret:plastic-user-AbCdEf:username::"
+      PLASTIC_PASS       = "arn:aws:secretsmanager:us-east-2:123456789012:secret:plastic-user-AbCdEf:password::"
+      STEAM_SSFN_CONTENT = "arn:aws:secretsmanager:us-east-2:123456789012:secret:plastic-user-AbCdEf"
+    }
+    error_message = "Server secrets must reference the Secrets Manager secret ARNs."
   }
 }
 

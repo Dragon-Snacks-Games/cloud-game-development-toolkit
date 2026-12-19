@@ -49,7 +49,7 @@ locals {
   steam_ssfn_secret_arn = var.create_steam_auth ? (
     one(aws_secretsmanager_secret.steam_ssfn[*].arn)
   ) : (
-    var.steam_ssfn_secret_id != null ? data.aws_secretsmanager_secret_version.steam_ssfn[0].arn : null
+    var.steam_ssfn_secret_id != null ? data.aws_secretsmanager_secret.steam_ssfn[0].arn : null
   )
 
   # For ECS task definitions, we can safely reference the secret by name when we create it,

@@ -1,9 +1,10 @@
-﻿# Fetch Steam SSFN config content from AWS Secrets Manager if provided
-# The secret should contain the entire contents of config.vdf as the SecretString
-
-data "aws_secretsmanager_secret_version" "steam_ssfn" {
-  count     = var.steam_ssfn_secret_id != null ? 1 : 0
-  secret_id = var.steam_ssfn_secret_id
+# Look up an existing Steam SSFN secret's metadata if provided. The secret should
+# contain the entire contents of config.vdf as the SecretString; ECS resolves it
+# at task start, so its value is never read into Terraform state.
+data "aws_secretsmanager_secret" "steam_ssfn" {
+  count = var.steam_ssfn_secret_id != null ? 1 : 0
+  arn   = startswith(var.steam_ssfn_secret_id, "arn:") ? var.steam_ssfn_secret_id : null
+  name  = startswith(var.steam_ssfn_secret_id, "arn:") ? null : var.steam_ssfn_secret_id
 }
 
 

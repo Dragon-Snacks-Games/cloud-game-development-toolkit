@@ -237,7 +237,7 @@ data "aws_iam_policy_document" "teamcity_agent_execution_plastic_policy" {
       "secretsmanager:DescribeSecret"
     ]
     resources = [
-      data.aws_secretsmanager_secret_version.plastic_user.arn
+      data.aws_secretsmanager_secret.plastic_user.arn
     ]
   }
 }
